@@ -60,12 +60,14 @@ function put(project: Project): void {
   saveTimer = window.setTimeout(() => void saveNow(), 400);
   set({
     project: next, projects: state.projects.map((p) => (p.id === next.id ? next : p)),
-    canUndo: past.length > 0, canRedo: future.length > 0, saving: 'saving',
+    canUndo: past.length > 0 || gestureStart !== null, canRedo: future.length > 0, saving: 'saving',
   });
 }
 
 /** Makes one undoable change. */
 export function edit(change: (project: Project) => Project): void {
+  // iOS doesn't always report the end of a slider or colour change, so close it here.
+  endSlide();
   const before = state.project;
   if (!before) return;
   const after = change(before);
@@ -100,6 +102,7 @@ export function undo(): void {
 }
 
 export function redo(): void {
+  endSlide();
   const after = future.at(-1);
   if (!after || !state.project) return;
   future = future.slice(0, -1);

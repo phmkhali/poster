@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatOf, frameIds, type Project } from '../core/model';
 import { library } from '../core/store';
 import { Icons } from './icons';
@@ -12,6 +12,7 @@ export function Preview({ project, start, onClose }: { project: Project; start: 
   const [at, setAt] = useState(start);
   const [sound, setSound] = useState(false);
   const [width, setWidth] = useState(0);
+  const silence = useCallback(() => setSound(false), []);
 
   useLayoutEffect(() => {
     const fit = () => setWidth(Math.min(window.innerWidth, 560, (window.innerHeight - 190) * size.width / size.height));
@@ -53,7 +54,7 @@ export function Preview({ project, start, onClose }: { project: Project; start: 
           onScroll={() => width && setAt(Math.max(0, Math.min(project.slides.length - 1, Math.round(pages.current!.scrollLeft / width))))}>
           {project.slides.map((s, i) => (
             <SlideView key={s.id} slide={s} size={size} scale={width / size.width} playing={i === at} small={Math.abs(i - at) > 2}
-              soundFrame={sound && i === at ? speaker : undefined} />
+              soundFrame={sound && i === at ? speaker : undefined} onSilenced={silence} />
           ))}
         </div>
         {project.slides.length > 1 && <span className="count">{at + 1}/{project.slides.length}</span>}

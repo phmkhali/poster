@@ -15,6 +15,8 @@ interface Props {
   playing?: boolean;
   /** The frame whose sound is heard, if any. */
   soundFrame?: string | undefined;
+  /** Called when the browser only allows this clip to play silently. */
+  onSilenced?: () => void;
   /** Makes frames selectable. The names are frame ids on this slide, so other slides need no redraw. */
   editable?: boolean;
   selectedFrame?: string | undefined;
@@ -26,7 +28,7 @@ interface Props {
  * A slide drawn at export size and scaled down as a whole. Its frames and crops come from the
  * same functions as the export.
  */
-export const SlideView = memo(function SlideView({ slide, size, scale, small, playing, soundFrame, editable, selectedFrame, liftedFrame, overFrame }: Props) {
+export const SlideView = memo(function SlideView({ slide, size, scale, small, playing, soundFrame, onSilenced, editable, selectedFrame, liftedFrame, overFrame }: Props) {
   const frames = layoutFrames(slide.layout, size, slide.style);
   const radius = cornerRadius(slide.style, size);
   return (
@@ -38,7 +40,7 @@ export const SlideView = memo(function SlideView({ slide, size, scale, small, pl
           const selected = selectedFrame === frame.id;
           const box = { left: frame.x, top: frame.y, width: frame.width, height: frame.height };
           const content = placement && media
-            ? <Picture media={media} placement={placement} frame={frame} scale={scale} small={small} playing={playing} audible={soundFrame === frame.id} />
+            ? <Picture media={media} placement={placement} frame={frame} scale={scale} small={small} playing={playing} audible={soundFrame === frame.id} onSilenced={onSilenced} />
             : null;
           if (!editable) {
             return <div key={frame.id} className={`frame${content ? '' : ' frame-empty'}`} style={{ ...box, borderRadius: radius }}>{content}</div>;
@@ -64,10 +66,10 @@ export const SlideView = memo(function SlideView({ slide, size, scale, small, pl
 
 interface PictureProps {
   media: Media; placement: Placement; frame: FrameRect; scale: number;
-  small?: boolean | undefined; playing?: boolean | undefined; audible: boolean;
+  small?: boolean | undefined; playing?: boolean | undefined; audible: boolean; onSilenced?: (() => void) | undefined;
 }
 
-function Picture({ media, placement, frame, scale, small, playing, audible }: PictureProps) {
+function Picture({ media, placement, frame, scale, small, playing, audible, onSilenced }: PictureProps) {
   const fit = fitMedia(placement, media, frame);
   const style = { width: fit.width, height: fit.height, transform: `matrix(${fit.matrix.join(',')})` };
   // Small frames look the same with the thumbnail, and a grid of large pictures could fill a phone's memory.
@@ -80,8 +82,14 @@ function Picture({ media, placement, frame, scale, small, playing, audible }: Pi
     if (!element) return;
     element.muted = !audible;
     // Low Power Mode can refuse to play. The still picture underneath stays visible.
-    void element.play().catch(() => {});
-  }, [live, audible]);
+    element.play().catch((error: unknown) => {
+      // iOS allows sound only right after a tap, so a clip reached by swiping may have to play silently.
+      if (!audible || !(error instanceof DOMException) || error.name !== 'NotAllowedError') return;
+      element.muted = true;
+      element.play().catch(() => {});
+      onSilenced?.();
+    });
+  }, [live, audible, onSilenced]);
 
   return (
     <>

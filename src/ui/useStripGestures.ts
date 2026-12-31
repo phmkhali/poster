@@ -86,6 +86,7 @@ export function useStripGestures(strip: RefObject<HTMLElement | null>, selected:
 
     const down = (event: PointerEvent) => {
       if (event.button !== 0) return;
+      if (touches.size === 0) blockClick = false;
       const target = (event.target as Element).closest<HTMLElement>('[data-frame]');
       if (!target) return;
       const ref = { slideId: target.dataset.slide!, frameId: target.dataset.frame! };
@@ -95,7 +96,6 @@ export function useStripGestures(strip: RefObject<HTMLElement | null>, selected:
       from = ref;
       origin = { x: event.clientX, y: event.clientY };
       mode = 'waiting';
-      blockClick = false;
       if (!details(ref)) return;
       if ('grip' in target.dataset) startLift(event.clientX, event.clientY);
       else hold = window.setTimeout(() => startLift(origin.x, origin.y), HOLD_MS);
