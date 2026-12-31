@@ -19,12 +19,14 @@ npm run dev
 - `src/export.ts`: draws each frame to a canvas, encodes H.264 and AAC with WebCodecs, and packages the MP4 with Mediabunny.
 - `src/audio.ts`: places sound by its original timestamps, so it stays in sync.
 - `src/hdr.ts`: converts iPhone HDR (HLG) colours when the browser doesn't.
+- `src/h264.ts`: reads the real brightness range from the encoded video.
 - `src/report.ts`: the test report.
 
-Found on iOS 26.5 Safari, and handled in `src/hdr.ts`:
+Found on iOS 26.5 Safari in the Simulator, and handled here:
 
 - Drawing a video frame with a source rectangle ignores the rectangle and squashes the whole picture in.
 - HLG frames are drawn with their raw values and labelled as SDR, so they look washed out.
+- The H.264 encoder reports full range brightness while writing limited range.
 
 ## Third-party code
 

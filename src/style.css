@@ -62,8 +62,8 @@ figure.half { width: calc(50% - 4px); margin-top: 8px; }
 figure video, figure img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: contain; border-radius: 8px; background: var(--raised); }
 figcaption { margin-top: 4px; color: var(--text-soft); font-size: 15px; }
 
-fieldset { margin: 24px 0 0; padding: 0; border: 0; }
-legend { margin-bottom: 4px; padding: 0; font-weight: 600; }
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { margin-bottom: 4px; padding: 0; color: var(--text-soft); }
 fieldset label { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 fieldset input { flex: none; width: 24px; height: 24px; accent-color: var(--accent); }
 

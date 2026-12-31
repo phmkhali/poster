@@ -4,6 +4,7 @@ import {
   type InputAudioTrack, type InputVideoTrack,
 } from 'mediabunny';
 import { decodeSlideAudio } from './audio';
+import { isFullRange } from './h264';
 import { checkHlg, createHlgPainter, plainPainter, type FramePainter } from './hdr';
 import { PHOTO_FRAME, SLIDE, VIDEO_FRAME, coverCrop, type Rect } from './geometry';
 
@@ -52,6 +53,12 @@ export async function openVideo(input: Input): Promise<OpenedVideo> {
   }
   const start = await video.getFirstTimestamp();
   return { video, audio, start, duration: (await video.computeDuration()) - start };
+}
+
+function toBytes(source: AllowSharedBufferSource): Uint8Array {
+  return ArrayBuffer.isView(source)
+    ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength)
+    : new Uint8Array(source);
 }
 
 function makeSlide(): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } {
@@ -159,6 +166,12 @@ async function renderVideoSlide(
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
   const picture = new CanvasSource(canvas, {
     codec: 'avc', quality: new Quality({ bitrate: VIDEO_BITRATE }), keyFrameInterval: 1,
+    // Runs just before the packet is written, so the MP4 gets the corrected range.
+    onEncodedPacket: (_packet, meta) => {
+      const config = meta?.decoderConfig;
+      if (!config?.colorSpace || !config.description) return;
+      config.colorSpace = { ...config.colorSpace, fullRange: isFullRange(toBytes(config.description)) };
+    },
   });
   output.addVideoTrack(picture, { frameRate: FPS });
   const voice = sound && new AudioBufferSource({ codec: 'aac', quality: new Quality({ bitrate: AUDIO_BITRATE }) });
@@ -176,7 +189,9 @@ async function renderVideoSlide(
       const crop = coverCrop(
         { width: await video.getDisplayWidth(), height: await video.getDisplayHeight() }, VIDEO_FRAME,
       );
-      const times = Array.from({ length: frames }, (_, i) => start + i / FPS);
+      // Look a quarter frame past each boundary. Real clips have slightly uneven timing, and asking
+      // for the exact boundary would repeat some frames and skip others.
+      const times = Array.from({ length: frames }, (_, i) => start + (i + 0.25) / FPS);
       let index = 0;
       for await (const sample of new VideoSampleSink(video).samplesAtTimestamps(times)) {
         if (sample) {

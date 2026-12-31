@@ -23,7 +23,8 @@ let clip: File | null = null;
 let result: { video: File; photo: File } | null = null;
 let device: string[] = [];
 let runs = loadRuns();
-let current: Run | null = null;
+/** The latest export, also after a reload, so its ticks can still be filled in. */
+let current: Run | null = runs.at(-1) ?? null;
 let busy = false;
 
 function say(element: HTMLElement, message: string, isError = false): void {
@@ -33,6 +34,9 @@ function say(element: HTMLElement, message: string, isError = false): void {
 
 function refreshReport(): void {
   saveRuns(runs);
+  get('check-section').hidden = !current || busy;
+  get('check-title').textContent = `Tick what is true for export ${current?.number ?? ''}`;
+  for (const box of checks) box.checked = current?.checks.includes(box.dataset.check ?? '') ?? false;
   report.textContent = formatReport(device, runs);
 }
 
@@ -85,9 +89,9 @@ exportButton.addEventListener('click', async () => {
   runs.push(run);
   current = run;
   result = null;
-  for (const box of checks) box.checked = false;
   get('save-section').hidden = true;
   get('compare-section').hidden = true;
+  refreshReport();
   progress.hidden = false;
   progress.value = 0;
   say(status, 'Exporting. Keep this page open.');

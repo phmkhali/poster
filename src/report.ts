@@ -48,7 +48,7 @@ async function describeInput(file: File, input: Input): Promise<string> {
       `${await video.getCodecParameterString()}`,
       `${await video.getDisplayWidth()}×${await video.getDisplayHeight()} rotation ${await video.getRotation()}`,
       `${seconds.toFixed(3)} s at ${stats.averagePacketRate.toFixed(2)} fps`,
-      `colour ${color.primaries ?? '?'}/${color.transfer ?? '?'}/${color.matrix ?? '?'}`,
+      `colour ${color.primaries ?? '?'}/${color.transfer ?? '?'}/${color.matrix ?? '?'} ${color.fullRange ? 'full' : 'limited'} range`,
       (await video.hasHighDynamicRange()) ? 'HDR' : 'SDR',
     );
   } else {
