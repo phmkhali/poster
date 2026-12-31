@@ -1,6 +1,5 @@
 import { canEncodeAudio, canEncodeVideo, type Input } from 'mediabunny';
-import { openMedia } from './export';
-import { SLIDE } from './geometry';
+import { openMedia } from './open';
 
 export interface Run {
   number: number;
@@ -25,7 +24,7 @@ export function saveRuns(runs: Run[]): void {
   try { localStorage.setItem(KEY, JSON.stringify(runs)); } catch { /* The report still shows on screen. */ }
 }
 
-const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(2)} MB`;
+export const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(2)} MB`;
 
 /** Describes a video by reading the file itself, not by trusting its name. */
 export async function describeVideo(file: File): Promise<string> {
@@ -67,16 +66,11 @@ async function describeInput(file: File, input: Input): Promise<string> {
   return parts.join(', ');
 }
 
-export function describeSharing(video: File, photo: File): string {
-  const test = (files: File[]) => {
-    if (typeof navigator.canShare !== 'function') return 'no';
-    return navigator.canShare({ files }) ? 'yes' : 'no';
-  };
-  return `Can share: both ${test([video, photo])}, video ${test([video])}, photo ${test([photo])}`;
-}
+export const canShare = (files: File[]): boolean =>
+  typeof navigator.canShare === 'function' && navigator.canShare({ files });
 
 export async function describeDevice(): Promise<string[]> {
-  const h264 = 'VideoEncoder' in window && (await canEncodeVideo('avc', SLIDE));
+  const h264 = 'VideoEncoder' in window && (await canEncodeVideo('avc', { width: 1080, height: 1350 }));
   const aac = 'AudioEncoder' in window && (await canEncodeAudio('aac'));
   const app = matchMedia('(display-mode: standalone)').matches ? 'Home Screen app' : 'browser tab';
   return [

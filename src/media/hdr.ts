@@ -1,6 +1,7 @@
-import { VideoSampleSink, type VideoSample } from 'mediabunny';
-import { openMedia } from './export';
-import type { Rect, Size } from './geometry';
+import { VideoSampleSink, type InputVideoTrack, type VideoSample } from 'mediabunny';
+import type { Fit } from '../core/geometry';
+import type { Size } from '../core/model';
+import { openMedia } from './open';
 
 /**
  * iPhone HDR clips use HLG. Safari 26 draws their raw values onto a canvas as if they were
@@ -90,41 +91,49 @@ void main() {
 }`;
 
 export interface FramePainter {
-  /** Draws a video frame so its `crop` area exactly fills `frame`. */
-  paint(context: CanvasRenderingContext2D, sample: VideoSample, crop: Rect, frame: Rect): void;
+  /** A picture the size of its frame, holding the last frame painted. */
+  readonly canvas: HTMLCanvasElement;
+  paint(sample: VideoSample, fit: Fit): void;
   dispose(): void;
 }
 
 /**
  * Safari 26 ignores the source rectangle when drawing a video frame and squashes the whole
- * picture in. Drawing the full picture larger and clipping it gives the right crop everywhere.
+ * picture in. Drawing the full picture larger and letting the canvas cut it off works everywhere.
  */
-function drawCropped(context: CanvasRenderingContext2D, sample: VideoSample, crop: Rect, frame: Rect): void {
-  const scaleX = frame.width / crop.width;
-  const scaleY = frame.height / crop.height;
+function drawFitted(context: CanvasRenderingContext2D, sample: VideoSample, fit: Fit): void {
   context.save();
-  context.beginPath();
-  context.rect(frame.x, frame.y, frame.width, frame.height);
-  context.clip();
-  sample.draw(
-    context,
-    frame.x - crop.x * scaleX, frame.y - crop.y * scaleY,
-    sample.displayWidth * scaleX, sample.displayHeight * scaleY,
-  );
+  context.transform(...fit.matrix);
+  sample.draw(context, 0, 0, fit.width, fit.height);
   context.restore();
 }
 
-export const plainPainter: FramePainter = { paint: drawCropped, dispose() {} };
+function makeCanvas(size: Size): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const canvas = document.createElement('canvas');
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const context = canvas.getContext('2d', { alpha: false });
+  if (!context) throw new Error('This browser could not create a canvas.');
+  context.imageSmoothingQuality = 'high';
+  return [canvas, context];
+}
+
+export function createPlainPainter(size: Size): FramePainter {
+  const [canvas, context] = makeCanvas(size);
+  return {
+    canvas,
+    paint(sample, fit) { drawFitted(context, sample, fit); },
+    dispose() { canvas.width = canvas.height = 0; },
+  };
+}
 
 export function createHlgPainter(size: Size, tint: HlgCheck['tint']): FramePainter {
-  const raw = document.createElement('canvas');
-  const converted = document.createElement('canvas');
-  raw.width = converted.width = size.width;
-  raw.height = converted.height = size.height;
-  const rawContext = raw.getContext('2d', { alpha: false });
-  const gl = converted.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
-  if (!rawContext || !gl) throw new Error('This browser could not set up HDR conversion.');
-  rawContext.imageSmoothingQuality = 'high';
+  const [raw, rawContext] = makeCanvas(size);
+  const canvas = document.createElement('canvas');
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
+  if (!gl) throw new Error('This browser could not set up HDR conversion.');
 
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
@@ -147,16 +156,30 @@ export function createHlgPainter(size: Size, tint: HlgCheck['tint']): FramePaint
   ] as const) gl.texParameteri(gl.TEXTURE_2D, name, value);
 
   return {
-    paint(context, sample, crop, frame) {
-      drawCropped(rawContext, sample, crop, { x: 0, y: 0, width: size.width, height: size.height });
+    canvas,
+    paint(sample, fit) {
+      drawFitted(rawContext, sample, fit);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, raw);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       if (gl.isContextLost()) throw new Error('The browser stopped the HDR conversion. Close other tabs and try again.');
-      context.drawImage(converted, frame.x, frame.y, frame.width, frame.height);
     },
     dispose() {
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       raw.width = raw.height = 0;
     },
   };
+}
+
+/** Picks the right way to draw a clip's colours in this browser. */
+export async function createPainter(video: InputVideoTrack, size: Size): Promise<{ painter: FramePainter; colour: string }> {
+  // 'hlg' is missing from TypeScript's list of transfer names.
+  const transfer: string | null | undefined = (await video.getColorSpace()).transfer;
+  if (transfer === 'hlg') {
+    const { browserConverts, tint } = await checkHlg();
+    return browserConverts
+      ? { painter: createPlainPainter(size), colour: 'HLG, converted by the browser' }
+      : { painter: createHlgPainter(size, tint), colour: 'HLG, converted by the app' };
+  }
+  const hdr = await video.hasHighDynamicRange();
+  return { painter: createPlainPainter(size), colour: hdr ? 'HDR of another type, not converted' : 'SDR' };
 }
