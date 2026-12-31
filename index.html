@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FBF3E4">
+  <title>POSTer export test</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>POSTer export test</h1>
+      <p>Makes two 4:5 slides: a video slide (photo above, clip below) and a photo slide. Your files stay on this device.</p>
+    </header>
+
+    <section aria-labelledby="h-pick">
+      <h2 id="h-pick">1. Choose</h2>
+      <label class="pick" for="photo">
+        <span class="pick-label">Photo</span>
+        <span class="pick-value" id="photo-name">Choose a photo</span>
+        <input id="photo" type="file" accept="image/*">
+      </label>
+      <label class="pick" for="clip">
+        <span class="pick-label">Video with sound</span>
+        <span class="pick-value" id="clip-name">Choose a video</span>
+        <input id="clip" type="file" accept="video/*,.mov,.mp4">
+      </label>
+    </section>
+
+    <section aria-labelledby="h-export">
+      <h2 id="h-export">2. Export</h2>
+      <button id="export" class="main" disabled>Export slides</button>
+      <progress id="progress" max="1" value="0" hidden aria-label="Export progress"></progress>
+      <p id="status" role="status">Choose a photo and a video first.</p>
+    </section>
+
+    <section id="save-section" aria-labelledby="h-save" hidden>
+      <h2 id="h-save">3. Save to Photos</h2>
+      <button id="save-both" class="main">Save both</button>
+      <div class="pair">
+        <button id="save-video">Save video only</button>
+        <button id="save-photo">Save photo only</button>
+      </div>
+      <p id="save-status" role="status">In the share sheet, choose Save 2 Items.</p>
+    </section>
+
+    <section id="compare-section" aria-labelledby="h-compare" hidden>
+      <h2 id="h-compare">4. Compare</h2>
+      <div class="pair">
+        <figure><video id="source-view" controls playsinline></video><figcaption>Your clip</figcaption></figure>
+        <figure><video id="result-view" controls playsinline></video><figcaption>Exported slide 1</figcaption></figure>
+      </div>
+      <figure class="half"><img id="photo-view" alt="Exported photo slide"><figcaption>Exported slide 2</figcaption></figure>
+
+      <fieldset>
+        <legend>Tick what is true for this clip</legend>
+        <label><input type="checkbox" data-check="Plays in Photos"> The video plays in Photos</label>
+        <label><input type="checkbox" data-check="Sound in sync"> Picture and sound are in sync</label>
+        <label><input type="checkbox" data-check="Right way up"> It is the right way up</label>
+        <label><input type="checkbox" data-check="Colours normal"> The colours look normal</label>
+        <label><input type="checkbox" data-check="Instagram takes both"> Instagram accepts both files in one carousel</label>
+      </fieldset>
+    </section>
+
+    <section aria-labelledby="h-report">
+      <h2 id="h-report">Report</h2>
+      <p>Covers every export so far. It contains no photos, file names or locations.</p>
+      <div class="pair">
+        <button id="copy">Copy report</button>
+        <button id="clear">Clear report</button>
+      </div>
+      <pre id="report" tabindex="0" aria-label="Report"></pre>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

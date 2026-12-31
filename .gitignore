@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+*.local
+# Personal photos and clips never go in this public repo
+/media
+*.mov
+*.MOV
+*.mp4
+*.MP4
+*.heic
+*.HEIC
