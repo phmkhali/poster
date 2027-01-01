@@ -13,6 +13,7 @@
   --on-wood: #FFF1D8;
   --on-wood-soft: #EBD0A8;
   --stage: #835539;
+  --wood: #6F4327;
   /* Steps of one art pixel, which leaves the corners notched like pixel art. */
   --pixel: 0 -2px 0 var(--edge), 0 2px 0 var(--edge), -2px 0 0 var(--edge), 2px 0 0 var(--edge);
   --spring: cubic-bezier(.3, 1.5, .5, 1);
@@ -32,13 +33,15 @@
   --on-wood: #F8EAD2;
   --on-wood-soft: #D9BC98;
   --stage: #2A1A13;
+  --wood: #33201A;
   --shadow: 0 1px 2px rgb(0 0 0 / .4), 0 12px 32px rgb(0 0 0 / .4);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: var(--background);
+  /* iOS also paints the area around the clock with this. */
+  background: var(--wood);
   color: var(--text);
   font: 16px/1.4 -apple-system, system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
