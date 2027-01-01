@@ -42,6 +42,8 @@ export interface SlideExport {
   /** Length of the video, or 0 for a photo slide. */
   duration: number;
   notes: string[];
+  /** Set when the device couldn't manage the full size: the width that was made instead. */
+  reducedTo?: number;
 }
 
 export interface ExportOptions {
@@ -111,7 +113,8 @@ export async function exportSlide(
   for (let step = options.sharp ? stepFor(slide, formatId, library) : 0; ; step--) {
     try {
       const result = await exportAt(STEPS[step]!, slide, formatId, library, options);
-      return { ...result, notes: [...notes, ...result.notes] };
+      const width = Math.round(formatOf(formatId).width * STEPS[step]!.scale);
+      return { ...result, notes: [...notes, ...result.notes], ...(notes.length > 0 && { reducedTo: width }) };
     } catch (error) {
       // A phone can run out of room for the largest sizes, so try the next one down.
       if (step === 0 || options.signal.aborted) throw error;

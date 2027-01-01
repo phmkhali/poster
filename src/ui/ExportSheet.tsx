@@ -34,6 +34,8 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
   const [sharp, setSharp] = useState(() => localStorage.getItem(SHARP) !== 'no');
   /** Finished files, so nothing is made twice while this page is open. */
   const finished = useRef(new Map<string, File>());
+  /** Slides that had to be made smaller than their originals, with the width they got. */
+  const reduced = useRef(new Map<number, number>());
   const isPhone = matchMedia('(pointer: coarse)').matches;
   const [status, setStatus] = useState<Status>({ step: 'choose' });
   const [runs, setRuns] = useState(loadRuns);
@@ -80,6 +82,7 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
           onProgress: (fraction) => setStatus({ step: 'running', done: made, total: slides.length, fraction }),
         });
         finished.current.set(slide.id, result.file);
+        if (result.reducedTo) reduced.current.set(number, result.reducedTo);
         made++;
         if (result.duration > 0) {
           for (const { mediaId } of Object.values(slide.frames)) {
@@ -145,6 +148,7 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
   const pickQuality = (next: boolean) => {
     if (next === sharp) return;
     finished.current.clear();
+    reduced.current.clear();
     localStorage.setItem(SHARP, next ? 'yes' : 'no');
     setSharp(next);
     setStatus({ step: 'choose' });
@@ -155,6 +159,7 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
   const verb = isPhone ? 'Save' : 'Download';
   const gaps = project.slides.flatMap((s, i) =>
     (filled.includes(s.id) && frameIds(s.layout).some((id) => !s.frames[id]) ? [i + 1] : []));
+  const smaller = [...reduced.current].map(([number, width]) => `Slide ${number} was made ${width} pixels wide, because this device couldn’t manage its full size.`).join(' ');
   const busy = running || status.step === 'ready';
   return (
     <div className="overlay export" role="dialog" aria-modal="true" aria-label="Export" ref={dialog} tabIndex={-1}>
@@ -176,7 +181,7 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
 
         {(status.step === 'choose' || status.step === 'saved') && (
           <section className="card">
-            {status.step === 'saved' && <div className="done"><HappyCat /><p role="status">{status.message}</p></div>}
+            {status.step === 'saved' && <div className="done"><HappyCat /><p role="status">{status.message} {smaller}</p></div>}
             {status.step === 'choose' && status.error && <p className="error" role="alert">{status.error}</p>}
             {gaps.length > 0 && <p>{gaps.length === 1 ? `Slide ${gaps[0]} has` : `Slides ${gaps.join(', ')} have`} empty frames. They’ll show the background colour.</p>}
             <div className="segments" role="group" aria-label="Quality">
@@ -198,7 +203,7 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
         )}
         {status.step === 'ready' && (
           <section className="card">
-            <div className="done"><HappyCat /><p role="status">{status.message ?? 'Ready. Choose “Save” in the sheet that opens.'}</p></div>
+            <div className="done"><HappyCat /><p role="status">{status.message ?? 'Ready. Choose “Save” in the sheet that opens.'} {smaller}</p></div>
             <button type="button" className="main glow" onClick={() => save(status.files)}>Save {status.files.length === 1 ? 'slide' : `${status.files.length} slides`} to Photos</button>
             <button type="button" className="quiet" onClick={() => setStatus({ step: 'choose' })}>Choose other slides</button>
           </section>

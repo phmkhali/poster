@@ -39,7 +39,10 @@ export interface Room {
   width: number;
   /** Where the sleeping cat can be tapped. */
   cat: { x: number; y: number; width: number; height: number };
-  frame: (tick: number, mood: CatMood) => Px;
+  /** And the one that sits. */
+  watcher: { x: number; y: number; width: number; height: number };
+  /** `watching` is the mood of the cat that sits. */
+  frame: (tick: number, mood: CatMood, watching: CatMood) => Px;
 }
 
 /** The cabin, built around its middle so it fits any width. Wider screens get more furniture. */
@@ -53,6 +56,7 @@ export function room(width: number, night: boolean): Room {
   const glassY = windowY + 7;
   const catX = wide ? mid - 24 : mid - 32;
   const catY = FLOOR + 1;
+  const watcherX = wide ? windowX + 20 : windowX + 8;
   const fireX = hearthX + HEARTH.opening.x;
 
   const base = new Px(width, ROOM_HEIGHT);
@@ -100,7 +104,8 @@ export function room(width: number, night: boolean): Room {
   return {
     width,
     cat: { x: catX, y: catY, width: 46, height: 30 },
-    frame(tick, mood) {
+    watcher: { x: watcherX, y: FLOOR - 14, width: 38, height: 40 },
+    frame(tick, mood, watching) {
       const p = new Px(width, ROOM_HEIGHT);
       p.data.set(glow[[0, 1, 2, 1, 0, 2, 1, 1][tick % 8]!]!.data);
       // Only the glass shows the view: the frame, curtains and plants in front stay as they are.
@@ -117,8 +122,9 @@ export function room(width: number, night: boolean): Room {
       p.draw(signLit, titleX, 6);
       // The second cat keeps watch under the window.
       const blink = tick % 34 === 0;
-      const watcher = sittingCat(([0, 1, 2, 1] as const)[Math.floor(tick / 5) % 4]!, blink ? 'blink' : mood === 'happy' ? 'happy' : 'open');
-      p.draw(watcher, wide ? windowX + 20 : windowX + 8, FLOOR - 14);
+      const watcher = sittingCat(([0, 1, 2, 1] as const)[Math.floor(tick / 5) % 4]!, watching === 'happy' ? 'happy' : blink ? 'blink' : 'open');
+      p.draw(watcher, watcherX, FLOOR - 14);
+      if (watching === 'happy') p.grid(watcherX + 32, FLOOR - 16 - (tick % 2), HEART, { '#': '#E8655A' });
       p.draw(yarn(0), wide ? mid + 44 : mid + 31, FLOOR + 22);
       p.draw(sleepingCat(Math.floor(tick / 8) % 2 ? 1 : 0, mood !== 'asleep'), catX, catY);
       if (mood === 'asleep') {

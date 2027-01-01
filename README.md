@@ -25,9 +25,9 @@ I built this for myself. It's a hobby project, it's not for sale and it's not me
 
 **Exporting**
 
-- Exports in the quality you put in, up to 4K (or 1080p if you want smaller files)
+- Exports follow the resolution you put in, up to 4K (or 1080p if you want smaller files)
 - Download everything at once, or tick only the slides you need
-- Videos come out as MP4 with their sound, photos as JPEG
+- Videos come out as MP4 at 30 frames per second with their sound and normal (not HDR) colours, photos as JPEG
 - On an iPhone the slides go straight to Photos through the share sheet
 
 **Music while you edit**

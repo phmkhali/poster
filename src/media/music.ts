@@ -6,7 +6,6 @@ import type { Music } from '../core/model';
  * Nothing is stored: a carousel only remembers which song it uses and where the snippet starts.
  */
 const API = 'https://api.audius.co/v1/tracks';
-const APP = 'app_name=POSTer';
 const LONGEST = 15 * 60;
 
 interface AudiusTrack {
@@ -19,7 +18,7 @@ interface AudiusTrack {
 export type Song = Pick<Music, 'title' | 'artist' | 'artwork' | 'link' | 'trackId' | 'duration'>;
 
 export async function searchSongs(words: string, signal: AbortSignal): Promise<Song[]> {
-  const response = await fetch(`${API}/search?query=${encodeURIComponent(words)}&limit=40&${APP}`, { signal });
+  const response = await fetch(`${API}/search?query=${encodeURIComponent(words)}&limit=40`, { signal });
   if (!response.ok) throw new Error(`The song search answered with ${response.status}.`);
   const { data } = await response.json() as { data?: AudiusTrack[] };
   return (data ?? [])
@@ -30,7 +29,7 @@ export async function searchSongs(words: string, signal: AbortSignal): Promise<S
     }));
 }
 
-const streamOf = (trackId: string) => `${API}/${encodeURIComponent(trackId)}/stream?${APP}`;
+const streamOf = (trackId: string) => `${API}/${encodeURIComponent(trackId)}/stream`;
 
 /** How loud the song is at 160 points along its length, from 0 to 1, and how long it is. */
 export async function measureSong(file: File): Promise<{ duration: number; peaks: number[] }> {
@@ -60,6 +59,11 @@ const player = new Audio();
 player.preload = 'auto';
 let state: PlayerState = { muted: false, blocked: false, failed: false };
 let snippet: { url: string; start: number; length: number } | null = null;
+/**
+ * The song the player has loaded. Safari on iPhone never finishes a jump it was asked for before sound was allowed,
+ * so a song is only loaded when it is about to play, and again after Safari blocked it.
+ */
+let loaded = '';
 /** Reasons to be quiet for now, such as an open export. */
 const holds = new Set<string>();
 const listeners = new Set<() => void>();
@@ -81,8 +85,14 @@ function update(): void {
   watch = window.setInterval(() => {
     if (snippet && player.currentTime >= snippet.start + snippet.length) player.currentTime = snippet.start;
   }, 80);
+  if (loaded !== snippet.url) {
+    loaded = snippet.url;
+    player.src = snippet.url;
+    player.currentTime = snippet.start;
+  }
   player.play().then(() => set({ blocked: false, failed: false }), (error: unknown) => {
     if (error instanceof DOMException && error.name === 'AbortError') return;
+    loaded = '';
     if (error instanceof DOMException && error.name === 'NotAllowedError') set({ blocked: true });
     else set({ failed: true });
   });
@@ -101,16 +111,16 @@ export function playMusic(music: Music | undefined, fileUrl?: string): void {
     return;
   }
   if (snippet?.url !== url) {
-    player.src = url;
+    player.pause();
     set({ failed: false });
   }
   snippet = { url, start: music.start, length: music.length };
-  player.currentTime = music.start;
+  if (loaded === url) player.currentTime = music.start;
   update();
 }
 
 export function restartMusic(): void {
-  if (snippet) player.currentTime = snippet.start;
+  if (snippet && loaded === snippet.url) player.currentTime = snippet.start;
   update();
 }
 

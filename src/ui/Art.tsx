@@ -78,10 +78,11 @@ export function Cabin() {
   const theme = useTheme();
   const [box, width] = useWidth();
   const [mood, pet] = useMood('asleep');
+  const [watching, petWatcher] = useMood('awake');
   const scale = width >= 900 ? 3 : 2;
   const art = Math.ceil(width / scale);
   const scene = useMemo(() => (art > 0 ? room(art, theme === 'night') : null), [art, theme]);
-  const draw = useMemo(() => (scene ? (tick: number) => scene.frame(tick, mood) : null), [scene, mood]);
+  const draw = useMemo(() => (scene ? (tick: number) => scene.frame(tick, mood, watching) : null), [scene, mood, watching]);
   return (
     <div className="cabin" ref={box} style={{ height: ROOM_HEIGHT * scale }}>
       {scene && draw && (
@@ -89,6 +90,8 @@ export function Cabin() {
           <Pixels width={art} height={ROOM_HEIGHT} scale={scale} draw={draw} />
           <button type="button" className="pet" aria-label="Pet the cat" onClick={pet}
             style={{ left: scene.cat.x * scale, top: scene.cat.y * scale, width: scene.cat.width * scale, height: scene.cat.height * scale }} />
+          <button type="button" className="pet" aria-label="Pet the other cat" onClick={petWatcher}
+            style={{ left: scene.watcher.x * scale, top: scene.watcher.y * scale, width: scene.watcher.width * scale, height: scene.watcher.height * scale }} />
         </>
       )}
     </div>
@@ -143,8 +146,9 @@ export function ChasingCat({ fraction }: { fraction: number }) {
 const drawParty = (tick: number) => {
   const p = new Px(120, 50);
   p.draw(sittingCat(([0, 1, 2, 1] as const)[Math.floor(tick / 2) % 4]!, 'happy'), 41, 10 - (tick < 8 && tick % 2 ? 3 : 0));
-  for (let i = 0; i < 9; i++) {
-    const age = (tick + i * 3) % 14;
+  // One short burst, then only the cat stays.
+  for (let i = 0; i < 9 && tick < 8; i++) {
+    const age = tick + (i % 3);
     const x = 60 + Math.cos(i * 2.1) * (22 + age * 2);
     const y = 26 - age * 1.6 + Math.sin(i * 1.3) * 12;
     if (i % 3 === 0) p.grid(x, y, HEART, { '#': '#E8655A' });
