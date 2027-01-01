@@ -11,7 +11,7 @@ export const THUMB_SIDE = 320;
 
 export interface StoredMedia extends Size {
   id: string;
-  type: 'image' | 'video';
+  type: 'image' | 'video' | 'audio';
   file: File;
   preview: Blob;
   thumb: Blob;
@@ -22,7 +22,7 @@ export interface StoredMedia extends Size {
 export interface Media extends StoredMedia {
   previewUrl: string;
   thumbUrl: string;
-  /** Plays the original clip. Empty for photos. */
+  /** Plays the original clip or song. Empty for photos. */
   videoUrl: string;
 }
 
@@ -30,7 +30,7 @@ export const withUrls = (media: StoredMedia): Media => ({
   ...media,
   previewUrl: URL.createObjectURL(media.preview),
   thumbUrl: URL.createObjectURL(media.thumb),
-  videoUrl: media.type === 'video' ? URL.createObjectURL(media.file) : '',
+  videoUrl: media.type !== 'image' ? URL.createObjectURL(media.file) : '',
 });
 
 function shrink(source: CanvasImageSource, size: Size, side: number, type: string): Promise<Blob> {
@@ -82,6 +82,10 @@ async function importVideo(file: File): Promise<StoredMedia> {
     input.dispose();
   }
 }
+
+/** A song of your own. It has no picture, so the picture fields stay empty. */
+export const importSong = (file: File, duration: number): StoredMedia =>
+  ({ id: newId(), type: 'audio', file, preview: new Blob(), thumb: new Blob(), width: 0, height: 0, duration, hasSound: true });
 
 const looksLikeVideo = (file: File) => file.type.startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(file.name);
 

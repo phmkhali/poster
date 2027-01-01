@@ -49,9 +49,9 @@ export function StylePanel({ project, slide }: { project: Project; slide: Slide 
   const { style } = slide;
   return (
     <>
+      <Slider label="Rounded corners" value={style.radius} max={0.25} onChange={(radius) => change({ radius })} />
       <Slider label="Gap" value={style.gap} max={0.08} onChange={(gap) => change({ gap })} />
       <Slider label="Margin" value={style.margin} max={0.12} onChange={(margin) => change({ margin })} />
-      <Slider label="Corners" value={style.radius} max={0.12} onChange={(radius) => change({ radius })} />
       <div className="swatches" role="group" aria-label="Background colour">
         {SWATCHES.map((colour) => (
           <button key={colour} type="button" className="swatch" aria-label={`Background ${colour}`} style={{ '--swatch': colour } as React.CSSProperties}

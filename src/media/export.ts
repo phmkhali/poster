@@ -11,7 +11,11 @@ import type { Media } from './library';
 import { openMedia, openVideo, type OpenedVideo } from './open';
 
 export const FPS = 30;
-const VIDEO_BITRATE = 10_000_000;
+/**
+ * Output sizes, as multiples of 1080. Every format stays at whole, even numbers of pixels:
+ * 1080, 1440 and 2160 wide, or 1920, 2560 and 3840 for 16:9.
+ */
+const STEPS = [{ scale: 1, bitrate: 10_000_000 }, { scale: 4 / 3, bitrate: 18_000_000 }, { scale: 2, bitrate: 35_000_000 }];
 const AUDIO_BITRATE = 192_000;
 const JPEG_QUALITY = 0.95;
 
@@ -44,6 +48,8 @@ export interface ExportOptions {
   /** Position in the carousel, counted from 1. */
   number: number;
   signal: AbortSignal;
+  /** Follow the originals up to 4K. Otherwise always 1080. */
+  sharp: boolean;
   onProgress: (fraction: number) => void;
 }
 
@@ -78,17 +84,50 @@ export async function loadImage(file: Blob): Promise<HTMLImageElement> {
   }
 }
 
-export async function exportSlide(
-  slide: Slide, formatId: FormatId, library: ReadonlyMap<string, Media>, options: ExportOptions,
-): Promise<SlideExport> {
-  const began = performance.now();
-  const size = formatOf(formatId);
-  const radius = cornerRadius(slide.style, size);
-  const items: Items = layoutFrames(slide.layout, size, slide.style).flatMap((frame) => {
+function itemsAt(slide: Slide, size: Size, library: ReadonlyMap<string, Media>): Items {
+  return layoutFrames(slide.layout, size, slide.style).flatMap((frame) => {
     const placement = slide.frames[frame.id];
     const media = placement && library.get(placement.mediaId);
     return media ? [{ frame, media, fit: fitMedia(placement, media, frame) }] : [];
   });
+}
+
+/**
+ * The smallest step that keeps the detail of the sharpest original, give or take a tenth. On a slide with video only
+ * the clips count, because a large photo would otherwise make the whole video slow to encode.
+ */
+export function stepFor(slide: Slide, formatId: FormatId, library: ReadonlyMap<string, Media>): number {
+  const items = itemsAt(slide, formatOf(formatId), library);
+  const clips = items.filter((item) => item.media.type === 'video');
+  const wanted = Math.max(0, ...(clips.length > 0 ? clips : items).map((item) => 0.9 / item.fit.scale));
+  const step = STEPS.findIndex(({ scale }) => scale >= wanted);
+  return step < 0 ? STEPS.length - 1 : step;
+}
+
+export async function exportSlide(
+  slide: Slide, formatId: FormatId, library: ReadonlyMap<string, Media>, options: ExportOptions,
+): Promise<SlideExport> {
+  const notes: string[] = [];
+  for (let step = options.sharp ? stepFor(slide, formatId, library) : 0; ; step--) {
+    try {
+      const result = await exportAt(STEPS[step]!, slide, formatId, library, options);
+      return { ...result, notes: [...notes, ...result.notes] };
+    } catch (error) {
+      // A phone can run out of room for the largest sizes, so try the next one down.
+      if (step === 0 || options.signal.aborted) throw error;
+      notes.push(`${Math.round(STEPS[step]!.scale * 1080)} didn’t work (${error instanceof Error ? error.message : String(error)})`);
+    }
+  }
+}
+
+async function exportAt(
+  { scale, bitrate }: (typeof STEPS)[number], slide: Slide, formatId: FormatId, library: ReadonlyMap<string, Media>, options: ExportOptions,
+): Promise<SlideExport> {
+  const began = performance.now();
+  const format = formatOf(formatId);
+  const size = { width: Math.round(format.width * scale), height: Math.round(format.height * scale) };
+  const radius = cornerRadius(slide.style, size);
+  const items = itemsAt(slide, size, library);
   const name = String(options.number).padStart(2, '0');
   const [base, context] = newCanvas(size);
   try {
@@ -110,14 +149,14 @@ export async function exportSlide(
 
     const clips = items.filter((item) => item.media.type === 'video');
     if (clips.length > 0) {
-      const { blob, duration, notes } = await exportVideo(clips, base, size, radius, options);
+      const { blob, duration, notes } = await exportVideo(clips, base, size, bitrate, radius, options);
       return { file: new File([blob], `${name}.mp4`, { type: 'video/mp4' }), duration, notes, seconds: (performance.now() - began) / 1000 };
     }
     const blob = await stage('save JPEG', () => new Promise<Blob>((resolve, reject) => {
       base.toBlob((b) => (b ? resolve(b) : reject(new Error('The browser returned an empty JPEG.'))), 'image/jpeg', JPEG_QUALITY);
     }));
     options.onProgress(1);
-    return { file: new File([blob], `${name}.jpg`, { type: 'image/jpeg' }), duration: 0, notes: [], seconds: (performance.now() - began) / 1000 };
+    return { file: new File([blob], `${name}.jpg`, { type: 'image/jpeg' }), duration: 0, notes: [`${size.width} × ${size.height}`], seconds: (performance.now() - began) / 1000 };
   } finally {
     base.width = base.height = 0;
   }
@@ -150,7 +189,7 @@ function toBytes(source: AllowSharedBufferSource): Uint8Array {
 }
 
 async function exportVideo(
-  items: Items, base: HTMLCanvasElement, size: Size, radius: number, { signal, onProgress }: ExportOptions,
+  items: Items, base: HTMLCanvasElement, size: Size, bitrate: number, radius: number, { signal, onProgress }: ExportOptions,
 ): Promise<{ blob: Blob; duration: number; notes: string[] }> {
   const inputs: Input[] = [];
   const painters: FramePainter[] = [];
@@ -177,7 +216,7 @@ async function exportVideo(
     const duration = frames / FPS;
 
     await stage('check H.264 encoder', async () => {
-      const quality = new Quality({ bitrate: VIDEO_BITRATE });
+      const quality = new Quality({ bitrate });
       if (!(await canEncodeVideo('avc', { width: size.width, height: size.height, frameRate: FPS, quality }))) {
         throw new Error(`This browser cannot encode video at ${size.width} × ${size.height}.`);
       }
@@ -201,7 +240,7 @@ async function exportVideo(
     const target = new BufferTarget();
     output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
     const picture = new CanvasSource(canvas, {
-      codec: 'avc', quality: new Quality({ bitrate: VIDEO_BITRATE }), keyFrameInterval: 1,
+      codec: 'avc', quality: new Quality({ bitrate }), keyFrameInterval: 1,
       // Runs just before the packet is written, so the MP4 gets the range the stream really uses.
       onEncodedPacket: (_packet, meta) => {
         const config = meta?.decoderConfig;

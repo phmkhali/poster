@@ -3,16 +3,20 @@ import {
   MAX_SLIDES, MAX_ZOOM, addMedia, clearFrame, duplicateSlide, formatOf, insertSlide, newSlide, place, setPlacement,
   useLeftover as withLeftover, type FormatId, type FrameRef, type Placement, type Project,
 } from '../core/model';
-import { closeProject, edit, endSlide, getState, importFiles, library, redo, slide as slideEdit, undo, useStore } from '../core/store';
+import { closeProject, edit, renameProject, endSlide, getState, importFiles, library, redo, slide as slideEdit, undo, useStore } from '../core/store';
 import { fitMedia, layoutFrames } from '../core/geometry';
+import { playMusic, toggleMusic, usePlayer } from '../media/music';
+import { Lights, Plant, ShelfCat } from './Art';
 import { ExportSheet } from './ExportSheet';
 import { Icons } from './icons';
+import { MusicPanel, MusicSearch } from './MusicPanel';
+import { NameField } from './NameField';
 import { FormatPicker, LayoutPanel, SlidePanel, StylePanel } from './Panels';
 import { Preview } from './Preview';
 import { SlideView } from './SlideView';
 import { useStripGestures } from './useStripGestures';
 
-type Panel = 'layout' | 'style' | 'slide' | 'format';
+type Panel = 'layout' | 'style' | 'slide' | 'format' | 'music';
 type Target = { slideId: string; frameId?: string; replace?: boolean };
 
 const mediaFiles = (list: FileList | null | undefined) =>
@@ -26,7 +30,8 @@ export function Editor() {
   const [active, setActive] = useState(0);
   const [selected, setSelected] = useState<FrameRef | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [overlay, setOverlay] = useState<'preview' | 'export' | null>(null);
+  const [overlay, setOverlay] = useState<'preview' | 'export' | 'music' | null>(null);
+  const player = usePlayer();
   const [dropping, setDropping] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
@@ -38,7 +43,7 @@ export function Editor() {
   const index = Math.min(active, project.slides.length - 1);
   const slide = project.slides[index]!;
   // Leave the edge of the neighbouring slide in view, so it always reads as one strip.
-  const scale = Math.min((area.height - 24) / size.height, (area.width * (size.width > size.height ? 0.92 : 0.8)) / size.width);
+  const scale = Math.min((area.height - 56) / size.height, (area.width * (size.width > size.height ? 0.92 : 0.8)) / size.width);
   const slideWidth = size.width * scale;
   const lift = useStripGestures(strip, selected, scale);
 
@@ -55,6 +60,19 @@ export function Editor() {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+
+  const { music } = project;
+  const songUrl = music?.mediaId && library.get(music.mediaId)?.videoUrl;
+  const song = music && `${music.trackId ?? ''}${music.mediaId ?? ''}`;
+  const playing = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (playing.current !== song) { playing.current = song; playMusic(music, songUrl); return; }
+    // The snippet itself moved. Wait until the drag is over, then play it from its new beginning.
+    const timer = setTimeout(() => playMusic(music, songUrl), 250);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line
+  }, [song, songUrl, music?.start, music?.length]);
+  useEffect(() => () => { playing.current = undefined; playMusic(undefined); }, []);
 
   const goTo = useCallback((to: number, smooth = true) => {
     setActive(to);
@@ -169,13 +187,20 @@ export function Editor() {
       <header className="bar">
         <button type="button" className="icon" aria-label="Back to your carousels" disabled={!!adding} onClick={closeProject}><Icons.back /></button>
         <button type="button" className="pill" aria-pressed={panel === 'format'} aria-label={`Format ${project.format}`} onClick={() => toggle('format')}>{project.format}</button>
+        <span className="bar-name"><NameField name={project.name} onRename={(name) => renameProject(project.id, name)} /></span>
         <span className="saved" role="status">{adding ? '' : saving === 'failed' ? 'Not saved' : saving === 'saved' ? 'Saved' : ''}</span>
+        {music && (
+          <button type="button" className="icon" aria-label={player.muted || player.blocked ? 'Turn music on' : 'Mute music'} onClick={toggleMusic}>
+            {player.muted || player.blocked ? <Icons.mute /> : <Icons.sound />}
+          </button>
+        )}
         <button type="button" className="icon" aria-label="Undo" disabled={!canUndo} onClick={undo}><Icons.undo /></button>
         <button type="button" className="icon" aria-label="Redo" disabled={!canRedo} onClick={redo}><Icons.redo /></button>
         <button type="button" className="pill primary" disabled={empty || !!adding} onClick={() => { setSelected(null); setPanel(null); setOverlay('export'); }}>Export</button>
       </header>
 
       <div className={`stage${dropping ? ' dropping' : ''}`} ref={stage}>
+        <Lights />
         <div className="strip" ref={strip} onScroll={onScroll} onClick={onStripClick}
           style={{ paddingInline: Math.max(0, (area.width - slideWidth) / 2) }}>
           {area.width > 0 && project.slides.map((s, i) => (
@@ -198,6 +223,8 @@ export function Editor() {
         )}
       </div>
 
+      <div className="ledge">
+      <Plant kind="tulip" />
       <nav className="thumbs" aria-label="Slides">
         {project.slides.map((s, i) => (
           <button key={s.id} type="button" className="thumb" aria-label={`Go to slide ${i + 1}`} aria-current={i === index}
@@ -206,6 +233,8 @@ export function Editor() {
           </button>
         ))}
       </nav>
+      <ShelfCat awake={empty} />
+      </div>
 
       {slide.leftovers.length > 0 && (
         <div className="leftovers">
@@ -247,6 +276,7 @@ export function Editor() {
               <div className={`panel panel-${panel}`} key={panel}>
                 {panel === 'layout' && <LayoutPanel project={project} slide={slide} />}
                 {panel === 'style' && <StylePanel project={project} slide={slide} />}
+                {panel === 'music' && music && <MusicPanel music={music} onChange={() => setOverlay('music')} onRemove={() => setPanel(null)} />}
                 {panel === 'slide' && <SlidePanel project={project} index={index} goTo={goTo} />}
                 {panel === 'format' && <FormatPicker value={project.format} onPick={(format: FormatId) => edit((p) => (p.format === format ? p : { ...p, format }))} />}
               </div>
@@ -256,6 +286,7 @@ export function Editor() {
               {tool('style', 'Style', <Icons.style />)}
               <button type="button" className="tool tool-add" disabled={!!adding} aria-label="Add photos and videos" onClick={() => pick({ slideId: slide.id })}><span><Icons.add /></span></button>
               {tool('slide', 'Slide', <Icons.slides />)}
+              <button type="button" className="tool" aria-pressed={panel === 'music'} onClick={() => (music ? toggle('music') : setOverlay('music'))}><Icons.music />Music</button>
               <button type="button" className="tool" disabled={empty} onClick={() => { setPanel(null); setOverlay('preview'); }}><Icons.play />Preview</button>
             </div>
           </>
@@ -265,6 +296,7 @@ export function Editor() {
       <input ref={picker} type="file" accept="image/*,video/*" multiple hidden onChange={onPicked} data-testid="picker" />
       {lift && <Ghost refTo={lift.from} project={project} x={lift.x} y={lift.y} />}
       {overlay === 'preview' && <Preview project={project} start={index} onClose={() => setOverlay(null)} />}
+      {overlay === 'music' && <MusicSearch onClose={() => setOverlay(null)} onPicked={() => { setOverlay(null); setSelected(null); setPanel('music'); }} />}
       {overlay === 'export' && <ExportSheet project={project} onClose={() => setOverlay(null)} />}
     </div>
   );

@@ -25,6 +25,12 @@ export const Icons = {
   close: icon(<path d="M6 6l12 12M18 6L6 18" />),
   sound: icon(<><path d="M4 10v4h3.5L12 18V6L7.5 10z" /><path d="M15.5 9.5a4 4 0 010 5M18 7a7.5 7.5 0 010 10" /></>),
   mute: icon(<><path d="M4 10v4h3.5L12 18V6L7.5 10z" /><path d="M16 9.5l5 5M21 9.5l-5 5" /></>),
+  moon: icon(<path d="M19.5 14.5A8 8 0 019.5 4.500a8 8 0 1010 10z" />),
+  sun: icon(<><circle cx="12" cy="12" r="3.8" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400" /></>),
+  music: icon(<><path d="M9 17.500V6l10-2v11.500" /><circle cx="6.500" cy="17.500" r="2.500" /><circle cx="16.500" cy="15.500" r="2.500" /></>),
+  musicOff: icon(<><path d="M9 17.500V10M9 6l10-2v11.500M4 4l16 16" /><circle cx="6.500" cy="17.500" r="2.500" /></>),
+  pencil: icon(<path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3" />),
+  search: icon(<><circle cx="11" cy="11" r="6" /><path d="M15.500 15.500L20 20" /></>),
   film: () => <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3.5 2v8l6.5-4z" fill="currentColor" /></svg>,
   grip: icon(<path d="M12 3v18M3 12h18M9.5 5.5L12 3l2.5 2.5M9.5 18.5L12 21l2.5-2.5M5.5 9.5L3 12l2.5 2.5M18.5 9.5L21 12l-2.5 2.5" />),
 };

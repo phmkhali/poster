@@ -1,0 +1,9 @@
+{
+  "name": "POSTer",
+  "short_name": "POSTer",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#4A2A17",
+  "theme_color": "#6F4327",
+  "icons": [{ "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "icon-540.png", "sizes": "540x540", "type": "image/png" }]
+}

@@ -10,3 +10,6 @@ dist
 *.MP4
 *.heic
 *.HEIC
+*.mp3
+*.m4a
+*.wav

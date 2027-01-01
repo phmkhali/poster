@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { importFile, withUrls, type Media } from '../media/library';
+import { importFile, importSong, withUrls, type Media } from '../media/library';
+import { measureSong } from '../media/music';
 import * as db from './db';
-import { mediaIdsIn, newProject, type FormatId, type Project } from './model';
+import { MAX_SNIPPET, mediaIdsIn, newProject, type FormatId, type Music, type Project } from './model';
 
 const MAX_UNDO = 100;
 
@@ -147,6 +148,33 @@ export function closeProject(): void {
   if (saveTimer) void saveNow();
   set({ projects: [...state.projects].sort((a, b) => b.updatedAt - a.updatedAt) });
   show(null);
+}
+
+/** An empty name keeps the old one. */
+export function renameProject(id: string, text: string): void {
+  const name = text.trim().slice(0, 60);
+  const old = state.projects.find((p) => p.id === id);
+  if (!old || !name || name === old.name) return;
+  if (state.project?.id === id) { edit((p) => ({ ...p, name })); return; }
+  const next = { ...old, name };
+  set({ projects: state.projects.map((p) => (p.id === id ? next : p)) });
+  db.saveProject(next).catch(() => notify('The new name couldn’t be saved. Free up some storage and try again.'));
+}
+
+/** Keeps a song from your own files and returns it as the music for a carousel. */
+export async function addSong(file: File): Promise<Music | null> {
+  try {
+    const { duration, peaks } = await measureSong(file);
+    const stored = importSong(file, duration);
+    library.set(stored.id, withUrls(stored));
+    await db.saveMedia(stored).catch(() => notify('There isn’t enough storage to keep this song. It plays until you close the page.'));
+    return {
+      title: file.name.replace(/\.[^.]+$/, ''), artist: 'Your file', artwork: '', link: '', mediaId: stored.id, peaks, duration, start: 0, length: Math.min(MAX_SNIPPET, duration),
+    };
+  } catch {
+    notify('That song couldn’t be opened. Try an MP3, M4A or WAV file.');
+    return null;
+  }
 }
 
 export async function removeProject(id: string): Promise<void> {
