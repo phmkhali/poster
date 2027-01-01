@@ -52,34 +52,11 @@ export interface Slide {
   leftovers: string[];
 }
 
-/** The song that plays while you edit. It is never part of the exported files. */
-export interface Music {
-  title: string;
-  artist: string;
-  /** Address of the cover, or empty. */
-  artwork: string;
-  /** Where the song lives online, or empty for your own file. */
-  link: string;
-  /** Set for songs that are streamed. */
-  trackId?: string;
-  /** Set for your own file, which is kept with the other media. */
-  mediaId?: string;
-  /** Loudness along your own file, for the picture behind the snippet. */
-  peaks?: number[];
-  /** All in seconds. */
-  duration: number;
-  start: number;
-  length: number;
-}
-
-export const MAX_SNIPPET = 60;
-
 export interface Project {
   id: string;
   name: string;
   format: FormatId;
   slides: Slide[];
-  music?: Music;
   createdAt: number;
   updatedAt: number;
   schemaVersion: number;
@@ -289,17 +266,4 @@ export function moveSlide(project: Project, slideId: string, by: number): Projec
 
 export const mediaIdsIn = (project: Project): string[] => [
   ...project.slides.flatMap((slide) => [...Object.values(slide.frames).map((p) => p.mediaId), ...slide.leftovers]),
-  ...(project.music?.mediaId ? [project.music.mediaId] : []),
 ];
-
-export function setMusic(project: Project, music: Music | null): Project {
-  const { music: _old, ...rest } = project;
-  return music ? { ...rest, music } : rest;
-}
-
-/** Keeps the snippet inside the song. */
-export function cutMusic(music: Music, patch: { start?: number; length?: number }): Music {
-  const length = Math.min(patch.length ?? music.length, music.duration, MAX_SNIPPET);
-  const start = Math.max(0, Math.min(patch.start ?? music.start, music.duration - length));
-  return { ...music, start, length };
-}

@@ -86,7 +86,7 @@ button:disabled { opacity: .35; cursor: default; }
 .icon { display: grid; place-items: center; flex: none; width: 44px; padding: 0; }
 .main, .quiet, .pill, .tool, .icon, .project, .format { transition: transform 180ms var(--spring); }
 :is(.main, .quiet, .pill, .tool, .icon, .format):active:not(:disabled) { transform: scale(1.02, .96); transition-duration: 100ms; }
-.main, .quiet, .pill, .card, .framed, .segments, .lengths { border-radius: 0; box-shadow: var(--pixel); }
+.main, .quiet, .pill, .card, .framed, .segments { border-radius: 0; box-shadow: var(--pixel); }
 .main { width: 100%; min-height: 54px; background: var(--accent); color: var(--on-accent); font-size: var(--large); box-shadow: var(--pixel), inset 0 2px 0 rgb(255 255 255 / .22), inset 0 -4px 0 rgb(0 0 0 / .18); }
 .quiet { padding: 0 16px; background: var(--raised); font-size: var(--medium); }
 .pill { min-width: 52px; min-height: 40px; padding: 0 12px; background: var(--raised); color: var(--text); font-size: var(--medium); }
@@ -102,10 +102,10 @@ progress::-webkit-progress-bar { background: var(--raised); }
 progress::-webkit-progress-value { background: linear-gradient(#FFD27A 33%, #F29A38 33% 75%, #C9702A 75%); }
 progress::-moz-progress-bar { background: #F29A38; }
 .card { position: relative; z-index: 0; display: grid; gap: 14px; padding: 16px; background: var(--surface); }
-.segments, .lengths { display: flex; background: var(--raised); }
+.segments { display: flex; background: var(--raised); }
 .segments button { flex: 1; display: grid; justify-items: center; align-content: center; min-height: 52px; border-radius: 0; line-height: 1.25; }
 .segments small { color: var(--text-soft); font-size: var(--small); }
-:is(.segments, .lengths) [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.segments [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .segments [aria-pressed="true"] small { color: inherit; }
 
 /* Home: a cabin, with your carousels on the shelf */
@@ -156,12 +156,6 @@ progress::-moz-progress-bar { background: #F29A38; }
 .bar .primary { margin: 0 4px; }
 .bar-name { display: none; }
 .bar button { flex: none; }
-/* On a phone the mute button needs the room, so only a failed save is still spelled out. */
-@media (max-width: 430px) {
-  .bar { gap: 0; }
-  .saved.failed { line-height: 1.15; }
-  .bar:has(.mute) .saved:not(.failed) { font-size: 0; }
-}
 .saved { flex: 1; min-width: 0; padding-left: 6px; color: var(--on-wood-soft); font-size: var(--small); }
 .stage > .lights { position: absolute; z-index: 1; inset: 0 0 auto; }
 .stage { position: relative; min-height: 0; overflow: hidden; background: var(--stage); }
@@ -242,8 +236,8 @@ progress::-moz-progress-bar { background: #F29A38; }
 /* Preview and export */
 .overlay { position: fixed; z-index: 20; inset: 0; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: var(--stage); animation: rise 260ms var(--out); }
 .overlay > .bar { flex: none; width: 100%; }
-.export, .music { background: var(--wall) center top / 440px 260px; image-rendering: pixelated; }
-.export-slide, .cover img { image-rendering: auto; }
+.export { background: var(--wall) center top / 440px 260px; image-rendering: pixelated; }
+.export-slide { image-rendering: auto; }
 .preview { align-items: center; }
 .preview .bar { width: 100%; }
 .post { position: relative; margin: auto; }
@@ -271,39 +265,6 @@ progress::-moz-progress-bar { background: #F29A38; }
 .done p { color: var(--text); }
 .chase { height: 120px; margin-bottom: -16px; overflow: hidden; }
 
-/* Music */
-.music-body { flex: 1; display: grid; align-content: start; gap: 12px; width: 100%; max-width: 620px; min-height: 0; margin: 0 auto; padding: 16px 16px 8px; overflow-y: auto; }
-.music-body > p { color: var(--on-wood); text-align: center; }
-.music-body > p:empty { display: none; }
-.music-body > .error { width: fit-content; margin: 0 auto; padding: 6px 12px; background: var(--surface); color: var(--danger); }
-.search { display: flex; align-items: center; gap: 8px; padding-left: 12px; background: var(--surface); box-shadow: var(--pixel); }
-.search svg { flex: none; }
-.search input { flex: 1; min-width: 0; height: 50px; padding: 0 12px 0 0; border: 0; outline: 0; background: none; color: var(--text); font: var(--large) var(--font); -webkit-appearance: none; appearance: none; -webkit-user-select: text; user-select: text; }
-.search:focus-within { box-shadow: 0 -3px 0 var(--accent), 0 3px 0 var(--accent), -3px 0 0 var(--accent), 3px 0 0 var(--accent); }
-.ideas { display: flex; flex-wrap: wrap; gap: 10px; }
-.songs { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.songs button { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 6px 12px 6px 6px; border-radius: 0; background: var(--surface); text-align: left; }
-.songs b, .songs small, .song b, .song small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.songs small, .song small { color: var(--text-soft); font-size: var(--small); }
-.cover { position: relative; display: grid; place-items: center; flex: none; width: 48px; height: 48px; background: var(--raised); color: var(--text-soft); }
-.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.cover img[hidden] { display: none; }
-.music-foot { flex: none; display: grid; gap: 8px; width: 100%; max-width: 620px; margin: 0 auto; padding: 12px 16px 14px; }
-.music-foot .hint { padding: 8px 12px; background: rgb(30 16 9 / .74); color: var(--on-wood); font-size: var(--small); }
-.music-foot a { color: #FFD27A; }
-.song { display: flex; align-items: center; gap: 12px; }
-.song-text { flex: 1; min-width: 0; }
-.song a { color: inherit; }
-.snippet { position: relative; height: 52px; background: var(--raised); }
-.snippet svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--text-soft); opacity: .7; }
-.snippet input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: grab; touch-action: none; }
-.snippet input:disabled { opacity: 1; }
-/* The handle is as wide as the part that plays. */
-.snippet input::-webkit-slider-runnable-track { height: 52px; background: none; }
-.snippet input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--part); height: 52px; border: 3px solid var(--accent); border-width: 3px 7px; border-radius: 0; background: rgb(255 190 92 / .32); }
-.snippet input::-moz-range-thumb { width: var(--part); height: 46px; border: 3px solid var(--accent); border-radius: 0; background: rgb(255 190 92 / .32); }
-.song-row { display: flex; align-items: center; justify-content: space-between; font-variant-numeric: tabular-nums; font-size: var(--medium); }
-.lengths button { min-width: 52px; min-height: 44px; border-radius: 0; font-size: var(--medium); }
 .report { padding: 0 14px; background: var(--surface); box-shadow: var(--pixel); }
 .report summary { min-height: 44px; padding: 10px 0; color: var(--text-soft); cursor: pointer; }
 .report fieldset { margin: 0; padding: 0; border: 0; }
@@ -322,7 +283,7 @@ progress::-moz-progress-bar { background: #F29A38; }
   .stage, .ledge, .leftovers { grid-column: 1; }
   .bar-name { display: block; max-width: 260px; margin-left: 8px; }
   .home-body { grid-template-columns: 380px minmax(0, 1fr); align-items: start; gap: 40px; max-width: 1120px; padding-top: 30px; }
-  .export-body, .music-body, .music-foot { max-width: 720px; }
+  .export-body { max-width: 720px; }
   .dock { display: flex; flex-direction: column-reverse; justify-content: flex-end; grid-column: 2; grid-row: 2 / -1; overflow-y: auto; box-shadow: -2px 0 0 var(--edge); }
   .tools { width: 100%; padding: 12px 6px; }
   .layouts, .swatches { flex-wrap: wrap; }
@@ -332,7 +293,7 @@ progress::-moz-progress-bar { background: #F29A38; }
 
 @media (hover: hover) {
   .framed:hover { transform: translateY(-3px); filter: brightness(1.12); }
-  .songs button:hover, .thumb:hover { background: var(--raised); }
+  .thumb:hover { background: var(--raised); }
   :is(.main, .quiet, .pill, .icon, .tool-add):hover:not(:disabled) { transform: translateY(-2px); }
   :is(.layout, .format, .actions button):hover:not(:disabled) { background: var(--raised); }
   .frame-empty:hover { background: rgb(190 160 125 / .34); }

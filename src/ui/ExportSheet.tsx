@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { formatOf, frameIds, type Project } from '../core/model';
 import { library } from '../core/store';
 import { ExportError, exportSlide } from '../media/export';
-import { holdMusic } from '../media/music';
 import { canShare, describeDevice, describeVideo, formatReport, loadRuns, megabytes, saveRuns, type Run } from '../media/report';
 import { TrottingSheep, HappySheep } from './Art';
 import { Icons } from './icons';
@@ -50,7 +49,6 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
     return () => { window.removeEventListener('keydown', onKey); abort.current?.abort(); };
   }, [onClose]);
 
-  useEffect(() => { holdMusic('export', true); return () => holdMusic('export', false); }, []);
 
   const keep = (next: Run[]) => { setRuns(next); saveRuns(next); };
   const log = (change: (run: Run) => Run) => setRuns((now) => {

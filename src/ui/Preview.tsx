@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatOf, frameIds, type Project } from '../core/model';
 import { library } from '../core/store';
-import { holdMusic, restartMusic, toggleMusic, usePlayer } from '../media/music';
 import { Icons } from './icons';
 import { SlideView } from './SlideView';
 
@@ -13,7 +12,6 @@ export function Preview({ project, start, onClose }: { project: Project; start: 
   const [at, setAt] = useState(start);
   const [sound, setSound] = useState(false);
   const [width, setWidth] = useState(0);
-  const player = usePlayer();
   const silence = useCallback(() => setSound(false), []);
 
   useLayoutEffect(() => {
@@ -23,11 +21,6 @@ export function Preview({ project, start, onClose }: { project: Project; start: 
     return () => window.removeEventListener('resize', fit);
   }, [size]);
   useLayoutEffect(() => { if (pages.current && width) pages.current.scrollLeft = start * width; }, [start, width]);
-
-  // The song starts over, the way it would under the finished post.
-  useEffect(() => { restartMusic(); return () => holdMusic('clip', false); }, []);
-  // iOS may stop one sound when another begins, so a clip's own sound pauses the song.
-  useEffect(() => holdMusic('clip', sound), [sound]);
 
   useEffect(() => {
     dialog.current?.focus();
@@ -49,11 +42,6 @@ export function Preview({ project, start, onClose }: { project: Project; start: 
       <header className="bar">
         <button type="button" className="icon" aria-label="Close preview" onClick={onClose}><Icons.close /></button>
         <span className="grow" />
-        {project.music && (
-          <button type="button" className="icon" aria-label={player.muted || player.blocked ? 'Turn music on' : 'Mute music'} onClick={() => { setSound(false); toggleMusic(); }}>
-            {player.muted || player.blocked || sound ? <Icons.musicOff /> : <Icons.music />}
-          </button>
-        )}
         {speaker && (
           <button type="button" className="icon" aria-label={sound ? 'Turn clip sound off' : 'Turn clip sound on'} onClick={() => setSound(!sound)}>
             {sound ? <Icons.sound /> : <Icons.mute />}

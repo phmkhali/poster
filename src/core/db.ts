@@ -24,7 +24,9 @@ async function run<T>(store: Store, mode: IDBTransactionMode, work: (store: IDBO
   });
 }
 
-export const loadProjects = (): Promise<Project[]> => run('projects', 'readonly', (s) => s.getAll());
+/** Older carousels may still name a song, from when POSTer had music. It is left out here and gone after the next change. */
+export const loadProjects = async (): Promise<Project[]> =>
+  (await run<(Project & { music?: unknown })[]>('projects', 'readonly', (s) => s.getAll())).map(({ music: _song, ...project }) => project);
 export const saveProject = (project: Project) => run('projects', 'readwrite', (s) => s.put(project));
 export const deleteProject = (id: string) => run('projects', 'readwrite', (s) => s.delete(id));
 export const loadMedia = (): Promise<StoredMedia[]> => run('media', 'readonly', (s) => s.getAll());
