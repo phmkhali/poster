@@ -14,7 +14,7 @@ export const FORMATS: Format[] = [
   { id: '16:9', width: 1920, height: 1080, note: 'Wide' },
   { id: '1:1', width: 1080, height: 1080, note: 'Square' },
   { id: '3:4', width: 1080, height: 1440, note: 'Tall' },
-  { id: '9:16', width: 1080, height: 1920, note: 'Story / Reel' },
+  { id: '9:16', width: 1080, height: 1920, note: 'Story' },
 ];
 
 export const formatOf = (id: FormatId): Format => FORMATS.find((f) => f.id === id) ?? FORMATS[0]!;

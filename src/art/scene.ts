@@ -1,4 +1,4 @@
-import { HEART, sittingCat, sleepingCat, yarn } from './cat.ts';
+import { LAMB, type Sheep, bowl } from './sheep.ts';
 import {
   C, HEARTH, armchair, bookshelf, candle, fireplace, firewood, flames, garland, hangingPlant, lantern, logs, mug, planks,
   potted, rug, sign, windowFrame, windowView,
@@ -8,7 +8,7 @@ import { Px, type Colour, rgb } from './px.ts';
 export interface Light { x: number; y: number; radius: number; strength: number; colour: Colour }
 
 /** Lights a drawing in clear steps, with a fine checker between them, so it still looks like pixel art. */
-export function light(p: Px, ambient: readonly [number, number, number], lights: readonly Light[]): void {
+export function light(p: Px, ambient: readonly [number, number, number], lights: readonly Light[], grain = 0.5): void {
   const sources = lights.map((l) => ({ ...l, tone: rgb(l.colour).map((c) => c / 255) }));
   for (let y = 0; y < p.height; y++) {
     for (let x = 0; x < p.width; x++) {
@@ -18,7 +18,7 @@ export function light(p: Px, ambient: readonly [number, number, number], lights:
       for (const l of sources) {
         const distance = Math.hypot(x - l.x, (y - l.y) * 1.15) / l.radius;
         if (distance >= 1) continue;
-        const level = Math.floor((1 - distance) ** 1.4 * l.strength * 9 + ((x + y) % 2) * 0.5) / 9;
+        const level = Math.floor((1 - distance) ** 1.4 * l.strength * 9 + ((x + y) % 2) * grain) / 9;
         r += level * l.tone[0]!; g += level * l.tone[1]!; b += level * l.tone[2]!;
       }
       p.data[i] = p.data[i]! * Math.min(r, 1.35);
@@ -34,15 +34,21 @@ export const ROOM_HEIGHT = 158;
 const FLOOR = 118;
 const GLASS = { width: 40, height: 46 };
 
-export type CatMood = 'asleep' | 'awake' | 'happy';
 export interface Room {
   width: number;
-  /** Where the sleeping cat can be tapped. */
-  cat: { x: number; y: number; width: number; height: number };
-  /** And the one that sits. */
-  watcher: { x: number; y: number; width: number; height: number };
-  /** `watching` is the mood of the cat that sits. */
-  frame: (tick: number, mood: CatMood, watching: CatMood) => Px;
+  /** Where the sheep can be tapped. */
+  sheep: { x: number; y: number; width: number; height: number };
+  frame: (tick: number, sheep: Sheep) => Px;
+}
+
+/** Darkens the floor under something. */
+function shadow(p: Px, cx: number, cy: number, rx: number, ry: number): void {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) {
+    for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+      if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 >= 1 || !p.filled(x, y)) continue;
+      for (let c = 0; c < 3; c++) p.data[(y * p.width + x) * 4 + c]! *= 0.72;
+    }
+  }
 }
 
 /** The cabin, built around its middle so it fits any width. Wider screens get more furniture. */
@@ -54,9 +60,9 @@ export function room(width: number, night: boolean): Room {
   const windowY = 30;
   const glassX = windowX + 15;
   const glassY = windowY + 7;
-  const catX = wide ? mid - 24 : mid - 32;
-  const catY = FLOOR + 1;
-  const watcherX = wide ? windowX + 20 : windowX + 8;
+  // The sheep eats on the rug, with the bowl between it and the fire.
+  const sheepX = wide ? mid - 46 : Math.max(0, mid - 76);
+  const sheepY = FLOOR - 33;
   const fireX = hearthX + HEARTH.opening.x;
 
   const base = new Px(width, ROOM_HEIGHT);
@@ -74,14 +80,15 @@ export function room(width: number, night: boolean): Room {
     if (width > 380) base.draw(hangingPlant(), hearthX + 92, 5).draw(potted('tall'), windowX - 108, FLOOR - 44);
     if (width > 460) base.draw(armchair(), hearthX + 134, FLOOR - 36).draw(potted('bush'), windowX - 142, FLOOR - 18);
   }
+  for (const [x, y, w, slope] of [[56, 27, 5, 1], [46, 30, 4, -1], [78, 24, 5, 0], [70, 30, 6, 1], [38, 28, 4, 0], [84, 29, 4, -1]] as const) base.line(sheepX + x, FLOOR + y, sheepX + x + w, FLOOR + y + slope, w > 4 ? '#D9B36A' : '#B98F4A');
   const mantel = FLOOR + 4 - 74 + 6;
   base.draw(potted('cactus'), hearthX + 5, mantel - 19);
   base.draw(windowFrame(GLASS.width, GLASS.height), windowX, windowY);
   const sill = glassY + GLASS.height + 5;
   base.draw(potted('tulip'), glassX - 2, sill - 23).draw(potted('bush'), glassX + 22, sill - 22);
-  if (wide) base.draw(hangingPlant(6), mid - 62, 5);
-  const title = sign(wide ? 12 : 9);
-  const titleX = wide ? mid - 33 : mid - 40;
+  if (wide) base.draw(hangingPlant(6), mid - 72, 5);
+  const title = sign(wide ? 12 : 4);
+  const titleX = wide ? mid - 42 : mid - 58;
 
   // Three steps of firelight, prepared once, so each tick only has to copy one.
   const glow = [0, 1, 2].map((step) => {
@@ -101,11 +108,17 @@ export function room(width: number, night: boolean): Room {
   signLit.data.set(title.data);
   light(signLit, night ? [0.96, 0.88, 0.78] : [1, 1, 1], []);
 
+  // The sheep stands in the same light as the room, only a little brighter, so it stays the star.
+  // The sheep and its bowl get one even tone. Rings of firelight would cut through the white wool.
+  const lit = (sprite: Px): Px => {
+    light(sprite, night ? [0.93, 0.87, 0.83] : [0.99, 0.98, 0.96], [], 0);
+    return sprite;
+  };
+
   return {
     width,
-    cat: { x: catX, y: catY, width: 46, height: 30 },
-    watcher: { x: watcherX, y: FLOOR - 14, width: 38, height: 40 },
-    frame(tick, mood, watching) {
+    sheep: { x: sheepX, y: sheepY, ...LAMB },
+    frame(tick, sheep) {
       const p = new Px(width, ROOM_HEIGHT);
       p.data.set(glow[[0, 1, 2, 1, 0, 2, 1, 1][tick % 8]!]!.data);
       // Only the glass shows the view: the frame, curtains and plants in front stay as they are.
@@ -120,19 +133,15 @@ export function room(width: number, night: boolean): Room {
       if (wide) p.draw(lantern(tick), hearthX + 96, FLOOR - 37);
       garland(p, 7, tick);
       p.draw(signLit, titleX, 6);
-      // The second cat keeps watch under the window.
-      const blink = tick % 34 === 0;
-      const watcher = sittingCat(([0, 1, 2, 1] as const)[Math.floor(tick / 5) % 4]!, watching === 'happy' ? 'happy' : blink ? 'blink' : 'open');
-      p.draw(watcher, watcherX, FLOOR - 14);
-      if (watching === 'happy') p.grid(watcherX + 32, FLOOR - 16 - (tick % 2), HEART, { '#': '#E8655A' });
-      p.draw(yarn(0), wide ? mid + 44 : mid + 31, FLOOR + 22);
-      p.draw(sleepingCat(Math.floor(tick / 8) % 2 ? 1 : 0, mood !== 'asleep'), catX, catY);
-      if (mood === 'asleep') {
-        const rise = Math.floor(tick / 3) % 6;
-        p.grid(catX + 14 + (rise % 2), catY - 2 - rise, ['####', '..#.', '.#..', '####'], { '#': '#FFF4DC' });
-      } else {
-        p.grid(catX + 8, catY - 8 - (tick % 2), HEART, { '#': '#E8655A' });
-      }
+      const hop = sheep.height;
+      const bowlX = sheepX + 48;
+      const bowlY = sheepY + 46;
+      shadow(p, sheepX + 27, sheepY + 58, 25 - hop, 2.6);
+      shadow(p, bowlX + 14, bowlY + 13, 13, 2.4);
+      p.draw(lit(bowl('back')), bowlX, bowlY);
+      p.draw(lit(sheep.standing()), sheepX, sheepY - hop);
+      p.draw(lit(bowl('front')), bowlX, bowlY);
+      sheep.hearts(p, sheepX + 18, sheepY + 5);
       return p;
     },
   };

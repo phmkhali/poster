@@ -1,6 +1,6 @@
 import { Px, layered, seeded } from './px.ts';
 
-/** One palette for everything that isn't a cat. Night is made by lighting, not by other colours. */
+/** One palette for everything that isn't a sheep. Night is made by lighting, not by other colours. */
 export const C = {
   log: '#8F5A34', logHi: '#A96F43', logLo: '#744526', logLine: '#4A2A17',
   plank: '#7A4A2C', plankHi: '#8E5A37', plankLo: '#643A21', plankLine: '#3E2213',
@@ -100,27 +100,31 @@ export function hangingPlant(rope = 12): Px {
 }
 
 const LETTERS: Record<string, string[]> = {
-  P: ['######.', '##..###', '##...##', '##..###', '######.', '##.....', '##.....', '##.....', '##.....'],
-  O: ['.#####.', '###.###', '##...##', '##...##', '##...##', '##...##', '##...##', '###.###', '.#####.'],
-  S: ['.#####.', '##...##', '##.....', '###....', '.#####.', '....###', '.....##', '##...##', '.#####.'],
-  T: ['#######', '#######', '...##..', '...##..', '...##..', '...##..', '...##..', '...##..', '...##..'],
-  e: ['.......', '.......', '.#####.', '##...##', '##...##', '#######', '##.....', '##...##', '.#####.'],
-  r: ['.......', '.......', '##.###.', '###.###', '##...##', '##.....', '##.....', '##.....', '##.....'],
+  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  S: ['.###.', '#...#', '#....', '.###.', '....#', '#...#', '.###.'],
+  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  e: ['.....', '.....', '.###.', '#...#', '#####', '#....', '.###.'],
+  r: ['....', '....', '#.##', '##..', '#...', '#...', '#...'],
 };
 
-/** The app's name on a wooden board, hanging on two ropes. */
+export const SIGN = { width: 84, height: 25 };
+
+/** The app's name on a wooden board, hanging on two ropes. The letters are the pixel font at double size. */
 export function sign(rope = 8): Px {
-  const p = new Px(66, rope + 23);
-  p.rect(10, 0, 1, rope + 2, C.creamLo).rect(55, 0, 1, rope + 2, C.creamLo);
-  p.rect(1, rope, 64, 23, C.oakLine).rect(0, rope + 1, 66, 21, C.oakLine).rect(1, rope + 1, 64, 21, C.oak)
-    .rect(1, rope + 1, 64, 1, C.oakHi).rect(1, rope + 20, 64, 2, C.oakLo);
+  const { width, height } = SIGN;
+  const p = new Px(width, rope + height);
+  p.rect(12, 0, 1, rope + 2, C.creamLo).rect(width - 13, 0, 1, rope + 2, C.creamLo);
+  p.rect(1, rope, width - 2, height, C.oakLine).rect(0, rope + 1, width, height - 2, C.oakLine).rect(1, rope + 1, width - 2, height - 2, C.oak)
+    .rect(1, rope + 1, width - 2, 1, C.oakHi).rect(1, rope + height - 3, width - 2, 2, C.oakLo);
   const random = seeded(5);
-  for (let i = 0; i < 12; i++) p.rect(3 + Math.floor(random() * 50), rope + 3 + Math.floor(random() * 16), 4 + Math.floor(random() * 7), 1, i % 2 ? C.oakLo : C.oakHi);
-  [...'POSTer'].forEach((letter, i) => {
-    const x = 7 + i * 9 - (i > 3 ? 1 : 0);
-    p.grid(x + 1, rope + 8, LETTERS[letter]!, { '#': C.oakLine }).grid(x, rope + 7, LETTERS[letter]!, { '#': '#FFF4DC' });
-  });
-  for (const [x, y] of [[3, 3], [62, 3], [3, 18], [62, 18]] as const) p.set(x, rope + y, C.oakLine);
+  for (let i = 0; i < 14; i++) p.rect(3 + Math.floor(random() * (width - 16)), rope + 3 + Math.floor(random() * (height - 7)), 4 + Math.floor(random() * 7), 1, i % 2 ? C.oakLo : C.oakHi);
+  for (const [shift, colour] of [[1, C.oakLine], [0, '#FFF4DC']] as const) {
+    [...'POSTer'].forEach((letter, i) => LETTERS[letter]!.forEach((row, y) => [...row].forEach((dot, x) => {
+      if (dot === '#') p.rect(8 + (i * 6 + x) * 2 + shift, rope + 5 + y * 2 + shift, 2, 2, colour);
+    })));
+  }
+  for (const [x, y] of [[3, 3], [width - 4, 3], [3, height - 5], [width - 4, height - 5]] as const) p.set(x, rope + y, C.oakLine);
   return p;
 }
 

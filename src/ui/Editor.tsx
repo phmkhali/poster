@@ -6,7 +6,7 @@ import {
 import { closeProject, edit, renameProject, endSlide, getState, importFiles, library, redo, slide as slideEdit, undo, useStore } from '../core/store';
 import { fitMedia, layoutFrames } from '../core/geometry';
 import { playMusic, toggleMusic, usePlayer } from '../media/music';
-import { Lights, Plant, ShelfCat } from './Art';
+import { Lights, Plant, ShelfSheep } from './Art';
 import { ExportSheet } from './ExportSheet';
 import { Icons } from './icons';
 import { MusicPanel, MusicSearch } from './MusicPanel';
@@ -188,9 +188,9 @@ export function Editor() {
         <button type="button" className="icon" aria-label="Back to your carousels" disabled={!!adding} onClick={closeProject}><Icons.back /></button>
         <button type="button" className="pill" aria-pressed={panel === 'format'} aria-label={`Format ${project.format}`} onClick={() => toggle('format')}>{project.format}</button>
         <span className="bar-name"><NameField name={project.name} onRename={(name) => renameProject(project.id, name)} /></span>
-        <span className="saved" role="status">{adding ? '' : saving === 'failed' ? 'Not saved' : saving === 'saved' ? 'Saved' : ''}</span>
+        <span className={`saved${saving === 'failed' ? ' failed' : ''}`} role="status">{adding ? '' : saving === 'failed' ? 'Not saved' : saving === 'saved' ? 'Saved' : ''}</span>
         {music && (
-          <button type="button" className="icon" aria-label={player.muted || player.blocked ? 'Turn music on' : 'Mute music'} onClick={toggleMusic}>
+          <button type="button" className="icon mute" aria-label={player.muted || player.blocked ? 'Turn music on' : 'Mute music'} onClick={toggleMusic}>
             {player.muted || player.blocked ? <Icons.mute /> : <Icons.sound />}
           </button>
         )}
@@ -233,7 +233,7 @@ export function Editor() {
           </button>
         ))}
       </nav>
-      <ShelfCat awake={empty} />
+      <ShelfSheep awake={empty} />
       </div>
 
       {slide.leftovers.length > 0 && (

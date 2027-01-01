@@ -1,6 +1,6 @@
 # POSTer
 
-POSTer is a small web app I made for putting together Instagram carousels. You drop in your photos and videos, arrange them across the slides, see right away how the swipe will look, and export everything ready to post. It lives in a pixel-art cabin with a fireplace, a lot of plants and two white cats, because editing should feel cozy.
+POSTer is a small web app I made for putting together Instagram carousels. You drop in your photos and videos, arrange them across the slides, see right away how the swipe will look, and export everything ready to post. It lives in a pixel-art cabin with a fireplace, a lot of plants and a white sheep, because editing should feel cozy.
 
 ## Inspired by SCRL
 
@@ -40,7 +40,7 @@ I built this for myself. It's a hobby project, it's not for sale and it's not me
 
 - Day and night version of the cabin, by the clock or with the moon button
 - Every carousel stands on your shelf as a framed picture, and you can rename it by clicking its name
-- You can pet the cats
+- You can pet the sheep. It looks up from its hay, hops and goes back to eating
 
 ## Good to know
 
@@ -64,7 +64,8 @@ It's React and TypeScript, and everything happens in the browser.
 
 - `src/core` holds a carousel as plain data, with layouts, crops, undo and autosave. The editor and the export use the same geometry, so what you see is what you get.
 - `src/media` opens photos and clips, and encodes the videos with WebCodecs. It also takes care of sound sync, iPhone HDR colours and the music.
-- `src/art` draws all the pixel art in code, including the cats.
+- `src/art` draws all the pixel art in code, including the sheep.
+- `tools/font.py` builds the pixel font from letters drawn dot by dot on a 5×7 grid.
 - `src/ui` is everything you click on.
 
 ## Third-party code

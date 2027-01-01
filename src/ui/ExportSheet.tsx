@@ -5,7 +5,7 @@ import { library } from '../core/store';
 import { ExportError, exportSlide } from '../media/export';
 import { holdMusic } from '../media/music';
 import { canShare, describeDevice, describeVideo, formatReport, loadRuns, megabytes, saveRuns, type Run } from '../media/report';
-import { ChasingCat, HappyCat } from './Art';
+import { TrottingSheep, HappySheep } from './Art';
 import { Icons } from './icons';
 import { SlideView } from './SlideView';
 
@@ -181,7 +181,7 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
 
         {(status.step === 'choose' || status.step === 'saved') && (
           <section className="card">
-            {status.step === 'saved' && <div className="done"><HappyCat /><p role="status">{status.message} {smaller}</p></div>}
+            {status.step === 'saved' && <div className="done"><HappySheep /><p role="status">{status.message} {smaller}</p></div>}
             {status.step === 'choose' && status.error && <p className="error" role="alert">{status.error}</p>}
             {gaps.length > 0 && <p>{gaps.length === 1 ? `Slide ${gaps[0]} has` : `Slides ${gaps.join(', ')} have`} empty frames. They’ll show the background colour.</p>}
             <div className="segments" role="group" aria-label="Quality">
@@ -195,7 +195,7 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
         )}
         {status.step === 'running' && (
           <section className="card">
-            <ChasingCat fraction={(status.done + status.fraction) / status.total} />
+            <TrottingSheep fraction={(status.done + status.fraction) / status.total} />
             <progress max={status.total} value={status.done + status.fraction} aria-label="Export progress" />
             <p role="status">Making slide {status.done + 1} of {status.total}. Keep POSTer open.</p>
             <button type="button" className="quiet" onClick={() => abort.current?.abort()}>Cancel</button>
@@ -203,7 +203,7 @@ export function ExportSheet({ project, onClose }: { project: Project; onClose: (
         )}
         {status.step === 'ready' && (
           <section className="card">
-            <div className="done"><HappyCat /><p role="status">{status.message ?? 'Ready. Choose “Save” in the sheet that opens.'} {smaller}</p></div>
+            <div className="done"><HappySheep /><p role="status">{status.message ?? 'Ready. Choose “Save” in the sheet that opens.'} {smaller}</p></div>
             <button type="button" className="main glow" onClick={() => save(status.files)}>Save {status.files.length === 1 ? 'slide' : `${status.files.length} slides`} to Photos</button>
             <button type="button" className="quiet" onClick={() => setStatus({ step: 'choose' })}>Choose other slides</button>
           </section>

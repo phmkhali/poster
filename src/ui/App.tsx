@@ -3,7 +3,7 @@ import { applyTextures } from '../art/textures';
 import { formatOf, type FormatId, type Project } from '../core/model';
 import { createProject, notify, openProject, removeProject, renameProject, useStore } from '../core/store';
 import { toggleTheme, useTheme } from '../core/theme';
-import { Cabin, Lights, Mug, Plant, ShelfCat } from './Art';
+import { Cabin, Lights, Mug, Plant } from './Art';
 import { Editor } from './Editor';
 import { Icons } from './icons';
 import { NameField } from './NameField';
@@ -56,7 +56,7 @@ function Home() {
             <ul className="projects">{projects.map((p) => <Framed key={p.id} project={p} />)}</ul>
           ) : (
             <div className="bare">
-              <div className="bare-shelf"><Plant kind="bush" /><Mug /><ShelfCat awake={false} /></div>
+              <div className="bare-shelf"><Plant kind="bush" /><Mug /><Plant kind="tulip" /></div>
               <p>Nothing on the shelf yet</p>
             </div>
           )}
